@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PatchPilot · Autonomous Self-Healing CI/CD Agent</title>
+  <link rel="stylesheet" href="/static/styles.css?v=1" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo-dot"></span>
+        <div>
+          <h1>PatchPilot</h1>
+          <span class="brand-sub">Autonomous Self-Healing CI/CD Agent · Sandbox Verifier · PR Generator</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span id="statusChip" class="chip idle">Ready</span>
+        <button id="actionBtn" class="btn-ghost">GitHub Action YAML</button>
+        <button id="runBtn" class="btn-primary">▶ Run Autonomous Fix</button>
+      </div>
+    </header>
+
+    <!-- Main 3-Column IDE Workspace -->
+    <div class="workspace">
+      <!-- Left: Bug Scenarios -->
+      <aside class="sidebar">
+        <div class="panel-label">CI Failure Scenarios</div>
+        <div id="scenarioList" class="scenario-list"></div>
+        <div class="sidebar-tip">
+          <strong>Real Execution Sandbox</strong>
+          <p>Runs actual <code>pytest</code> inside an isolated temp directory, feeds failures back to the agent, retries up to 3×, and builds a verified PR diff.</p>
+        </div>
+      </aside>
+
+      <!-- Center: Code & Test Editors -->
+      <section class="editor-pane">
+        <div class="editor-tabs">
+          <button class="e-tab active" data-etab="source" id="sourceTabLabel">scheduler.py</button>
+          <button class="e-tab" data-etab="tests">test_suite.py</button>
+          <button class="e-tab" data-etab="diff" id="diffTab">Unified Diff</button>
+          <button class="e-tab" data-etab="pr" id="prTab">Pull Request</button>
+        </div>
+
+        <div class="issue-bar">
+          <strong id="issueTitle">Loading scenario...</strong>
+          <span id="issueDesc"></span>
+        </div>
+
+        <div id="etab-source" class="e-content active">
+          <textarea id="codeEditor" class="code-area" spellcheck="false"></textarea>
+        </div>
+        <div id="etab-tests" class="e-content">
+          <textarea id="testsEditor" class="code-area" spellcheck="false"></textarea>
+        </div>
+        <div id="etab-diff" class="e-content">
+          <div id="diffMeta" class="diff-meta">Run the autonomous agent to generate a verified unified diff.</div>
+          <pre id="diffViewer" class="diff-viewer"></pre>
+        </div>
+        <div id="etab-pr" class="e-content">
+          <div id="prEmpty" class="diff-meta">No PR generated yet. Click <strong>Run Autonomous Fix</strong> above.</div>
+          <div id="prCard" class="pr-card" style="display:none;">
+            <div class="pr-badges">
+              <span id="prStatusBadge" class="pr-badge green">ALL TESTS PASS</span>
+              <span id="prConfBadge" class="pr-badge blue">Confidence: --%</span>
+              <span id="prRiskBadge" class="pr-badge muted">Risk: low</span>
+              <span id="prAttemptsBadge" class="pr-badge muted">Attempts: 1</span>
+            </div>
+            <h3 id="prTitle"></h3>
+            <div class="pr-section">
+              <span>Root Cause</span>
+              <p id="prRootCause"></p>
+            </div>
+            <div class="pr-section">
+              <span>Fix Strategy</span>
+              <p id="prFixStrategy"></p>
+            </div>
+            <div class="pr-section">
+              <span>PR Description (Markdown)</span>
+              <pre id="prBody" class="pr-body"></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Agent Pipeline & Live Terminal -->
+      <aside class="trace-pane">
+        <div class="panel-label">Autonomous Agent Pipeline</div>
+        <div class="pipeline">
+          <div class="p-step" data-phase="reproduce"><span class="p-dot"></span>1. Reproduce Failure</div>
+          <div class="p-step" data-phase="diagnose"><span class="p-dot"></span>2. Diagnose Root Cause</div>
+          <div class="p-step" data-phase="patch"><span class="p-dot"></span>3. Generate Minimal Patch</div>
+          <div class="p-step" data-phase="verify"><span class="p-dot"></span>4. Verify with Pytest</div>
+          <div class="p-step" data-phase="pr"><span class="p-dot"></span>5. Pull Request Ready</div>
+        </div>
+
+        <div class="panel-label" style="margin-top:16px;">Execution Log &amp; Sandbox Trace</div>
+        <div id="traceLog" class="trace-log">
+          <div class="empty-log">Select a failing CI scenario (or paste your own Python code + tests) and click <strong>Run Autonomous Fix</strong>.</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- GitHub Action Modal -->
+  <div id="actionModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Drop-In GitHub Action (<code>.github/workflows/patchpilot.yml</code>)</h3>
+        <button id="closeModalBtn" class="close-btn">×</button>
+      </div>
+      <pre id="yamlViewer" class="yaml-viewer"></pre>
+      <div class="modal-actions">
+        <button id="copyYamlBtn" class="btn-primary">Copy YAML</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=1"></script>
+</body>
+</html>

@@ -94,7 +94,6 @@ def run_autonomous_patch_agent(
                 {"role": "system", "content": DIAGNOSE_AND_PATCH_PROMPT},
                 {"role": "user", "content": user_prompt},
             ],
-            temperature=0.1,
         )
         payload = json.loads(resp.choices[0].message.content or "{}")
         best_payload = payload

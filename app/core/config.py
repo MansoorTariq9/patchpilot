@@ -18,7 +18,7 @@ def _clean_env(name: str, default: str = "") -> str:
 @dataclass(frozen=True)
 class Settings:
     openai_api_key: str = _clean_env("OPENAI_API_KEY")
-    patch_model: str = _clean_env("PATCH_MODEL", "gpt-4o-mini")
+    patch_model: str = _clean_env("PATCH_MODEL", "gpt-5.4-mini")
     max_retries: int = 3
     test_timeout_sec: int = 8
     base_dir: Path = BASE_DIR

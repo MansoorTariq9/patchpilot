@@ -85,7 +85,6 @@ async def solve_github_issue(
                     ),
                 },
             ],
-            temperature=0.0,
         )
         sel = json.loads(sel_resp.choices[0].message.content or "{}")
         selected_file = str(sel.get("target_file") or files[0]).strip()
@@ -128,7 +127,6 @@ async def solve_github_issue(
                 ),
             },
         ],
-        temperature=0.1,
     )
     payload = json.loads(patch_resp.choices[0].message.content or "{}")
     patched_code = str(payload.get("patched_code") or original_code)

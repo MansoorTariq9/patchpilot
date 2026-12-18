@@ -6,12 +6,17 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, PlainTextResponse
 
 from app.core.config import settings
-from app.schemas.api import RunAgentRequest
-from app.services import agent, scenarios
+from app.schemas.api import (
+    GitHubCreatePRRequest,
+    GitHubInspectRequest,
+    GitHubSolveRequest,
+    RunAgentRequest,
+)
+from app.services import agent, github_agent, github_client, scenarios
 
 router = APIRouter()
 
-_RATE_LIMIT = 20
+_RATE_LIMIT = 25
 _WINDOW_SEC = 3600
 _ip_hits: Dict[str, List[float]] = defaultdict(list)
 
@@ -36,6 +41,7 @@ async def health():
         "status": "ok",
         "model": settings.patch_model,
         "api_configured": bool(settings.openai_api_key),
+        "github_mode": True,
     }
 
 
@@ -62,3 +68,47 @@ async def run_agent(req: RunAgentRequest, request: Request):
         tests=req.tests,
         issue_description=req.issue_description,
     )
+
+
+@router.post("/api/github/inspect")
+async def github_inspect(req: GitHubInspectRequest):
+    try:
+        owner, repo = github_client.parse_repo_url(req.repo_url)
+        return await github_client.inspect_repository(owner, repo, req.token)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/github/solve")
+async def github_solve(req: GitHubSolveRequest, request: Request):
+    if not settings.openai_api_key:
+        raise HTTPException(status_code=503, detail="OPENAI_API_KEY is not configured.")
+    _enforce_rate_limit(request.client.host if request.client else "unknown")
+    try:
+        return await github_agent.solve_github_issue(
+            repo_url=req.repo_url,
+            issue_title=req.issue_title,
+            issue_body=req.issue_body,
+            target_file_override=req.target_file or None,
+            token=req.token,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/github/create-pr")
+async def github_create_pr(req: GitHubCreatePRRequest):
+    try:
+        return await github_client.open_pull_request(
+            owner=req.owner,
+            repo=req.repo,
+            base_branch=req.base_branch,
+            file_path=req.file_path,
+            patched_content=req.patched_code,
+            commit_message=req.pr_title,
+            pr_title=req.pr_title,
+            pr_body=req.pr_body,
+            token=req.token,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc

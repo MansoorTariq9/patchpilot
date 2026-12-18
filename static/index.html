@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PatchPilot · Autonomous Self-Healing CI/CD Agent</title>
-  <link rel="stylesheet" href="/static/styles.css?v=1" />
+  <title>PatchPilot · Autonomous GitHub Issue Solver &amp; CI Agent</title>
+  <link rel="stylesheet" href="/static/styles.css?v=3" />
 </head>
 <body>
   <div class="bg-glow"></div>
@@ -16,64 +16,130 @@
         <span class="logo-dot"></span>
         <div>
           <h1>PatchPilot</h1>
-          <span class="brand-sub">Autonomous Self-Healing CI/CD Agent · Sandbox Verifier · PR Generator</span>
+          <span class="brand-sub">Connect Any GitHub Repo · Solve Real Issues · Open Real Pull Requests</span>
         </div>
       </div>
       <div class="top-actions">
         <span id="statusChip" class="chip idle">Ready</span>
         <button id="actionBtn" class="btn-ghost">GitHub Action YAML</button>
-        <button id="runBtn" class="btn-primary">▶ Run Autonomous Fix</button>
+        <button id="runBtn" class="btn-primary">⚡ Solve Issue &amp; Diff</button>
       </div>
     </header>
 
     <!-- Main 3-Column IDE Workspace -->
     <div class="workspace">
-      <!-- Left: Bug Scenarios -->
+      <!-- Left: Mode Switcher + GitHub Repo / Sandbox -->
       <aside class="sidebar">
-        <div class="panel-label">CI Failure Scenarios</div>
-        <div id="scenarioList" class="scenario-list"></div>
-        <div class="sidebar-tip">
-          <strong>Real Execution Sandbox</strong>
-          <p>Runs actual <code>pytest</code> inside an isolated temp directory, feeds failures back to the agent, retries up to 3×, and builds a verified PR diff.</p>
+        <div class="mode-switch">
+          <button class="mode-btn active" data-mode="github">GitHub Repo</button>
+          <button class="mode-btn" data-mode="sandbox">Sandbox</button>
+        </div>
+
+        <!-- MODE 1: Real GitHub Repo -->
+        <div id="mode-github" class="mode-panel active">
+          <div class="field-group">
+            <label>Repository (owner/repo or URL)</label>
+            <input id="ghRepoInput" class="side-input" type="text" placeholder="e.g. MansoorTariq9/patchpilot" value="MansoorTariq9/patchpilot" />
+          </div>
+          <div class="field-group">
+            <label>GitHub Token <span class="opt">(optional · enables real PRs)</span></label>
+            <input id="ghTokenInput" class="side-input" type="password" placeholder="ghp_... (in-memory only, never saved)" />
+          </div>
+          <button id="ghConnectBtn" class="btn-connect">Connect &amp; Load Repo</button>
+          <div id="ghMeta" class="gh-meta"></div>
+
+          <div id="ghIssuesWrap" style="display:none;flex:1;min-height:0;flex-direction:column;">
+            <div class="panel-label" style="margin-top:10px;">Open GitHub Issues</div>
+            <div id="ghIssueList" class="issue-list"></div>
+          </div>
+
+          <div class="sidebar-tip">
+            <strong>100% Stateless Security</strong>
+            <p>Your token is sent only for the active request to read private repos or create a branch &amp; PR. Never stored or logged.</p>
+          </div>
+        </div>
+
+        <!-- MODE 2: Instant Pytest Sandbox -->
+        <div id="mode-sandbox" class="mode-panel">
+          <div class="panel-label">CI Failure Scenarios</div>
+          <div id="scenarioList" class="scenario-list"></div>
+          <div class="sidebar-tip">
+            <strong>Instant In-Process Sandbox</strong>
+            <p>Runs real Python tests in an isolated temp dir, feeds tracebacks back to self-heal up to 3×, and builds a verified PR diff.</p>
+          </div>
         </div>
       </aside>
 
-      <!-- Center: Code & Test Editors -->
+      <!-- Center: Issue Input / Code / Diff / PR -->
       <section class="editor-pane">
         <div class="editor-tabs">
-          <button class="e-tab active" data-etab="source" id="sourceTabLabel">scheduler.py</button>
-          <button class="e-tab" data-etab="tests">test_suite.py</button>
+          <button class="e-tab active" data-etab="issue" id="tabIssueBtn">Issue Prompt</button>
+          <button class="e-tab" data-etab="source" id="sourceTabLabel">Source File</button>
+          <button class="e-tab" data-etab="tests" id="testsTabBtn" style="display:none;">test_suite.py</button>
           <button class="e-tab" data-etab="diff" id="diffTab">Unified Diff</button>
           <button class="e-tab" data-etab="pr" id="prTab">Pull Request</button>
         </div>
 
-        <div class="issue-bar">
-          <strong id="issueTitle">Loading scenario...</strong>
-          <span id="issueDesc"></span>
+        <!-- ISSUE TAB (GitHub Mode) -->
+        <div id="etab-issue" class="e-content active">
+          <div class="issue-form">
+            <div class="field-group">
+              <label>Issue Title</label>
+              <input id="ghIssueTitle" class="form-input" type="text" placeholder="Describe the bug or feature (e.g., Add graceful error banner when API returns 429)" />
+            </div>
+            <div class="field-group">
+              <label>Issue Details / Steps to Reproduce</label>
+              <textarea id="ghIssueBody" class="form-textarea" rows="6" placeholder="Provide details, stack trace, or exact behavior you want fixed in the repository..."></textarea>
+            </div>
+            <div class="field-group">
+              <label>Target File <span class="opt">(leave on Auto to let PatchPilot discover it from the repo tree)</span></label>
+              <select id="ghFileSelect" class="form-input">
+                <option value="">Auto-detect best file from repository</option>
+              </select>
+            </div>
+          </div>
         </div>
 
-        <div id="etab-source" class="e-content active">
-          <textarea id="codeEditor" class="code-area" spellcheck="false"></textarea>
+        <!-- SOURCE TAB -->
+        <div id="etab-source" class="e-content">
+          <div id="sandboxIssueBar" class="issue-bar" style="display:none;">
+            <strong id="issueTitle"></strong>
+            <span id="issueDesc"></span>
+          </div>
+          <textarea id="codeEditor" class="code-area" spellcheck="false" placeholder="Connect a repo and solve an issue, or switch to Sandbox mode to edit code directly."></textarea>
         </div>
+
+        <!-- TESTS TAB (Sandbox only) -->
         <div id="etab-tests" class="e-content">
           <textarea id="testsEditor" class="code-area" spellcheck="false"></textarea>
         </div>
+
+        <!-- DIFF TAB -->
         <div id="etab-diff" class="e-content">
-          <div id="diffMeta" class="diff-meta">Run the autonomous agent to generate a verified unified diff.</div>
+          <div class="diff-top-row">
+            <div id="diffMeta" class="diff-meta">Run PatchPilot to generate a unified diff.</div>
+            <button id="createPrBtnDiff" class="btn-pr" style="display:none;">↗ Open Real Pull Request</button>
+          </div>
           <pre id="diffViewer" class="diff-viewer"></pre>
         </div>
+
+        <!-- PR TAB -->
         <div id="etab-pr" class="e-content">
-          <div id="prEmpty" class="diff-meta">No PR generated yet. Click <strong>Run Autonomous Fix</strong> above.</div>
+          <div id="prEmpty" class="diff-meta">No PR generated yet.</div>
           <div id="prCard" class="pr-card" style="display:none;">
-            <div class="pr-badges">
-              <span id="prStatusBadge" class="pr-badge green">ALL TESTS PASS</span>
-              <span id="prConfBadge" class="pr-badge blue">Confidence: --%</span>
-              <span id="prRiskBadge" class="pr-badge muted">Risk: low</span>
-              <span id="prAttemptsBadge" class="pr-badge muted">Attempts: 1</span>
+            <div class="pr-top-actions">
+              <div class="pr-badges">
+                <span id="prStatusBadge" class="pr-badge green">READY</span>
+                <span id="prConfBadge" class="pr-badge blue">Confidence: --%</span>
+                <span id="prRiskBadge" class="pr-badge muted">Risk: low</span>
+                <span id="prAttemptsBadge" class="pr-badge muted">Attempts: 1</span>
+              </div>
+              <button id="createPrBtn" class="btn-pr" style="display:none;">↗ Open Real Pull Request on GitHub</button>
             </div>
+            <div id="prCreatedBanner" class="pr-created-banner" style="display:none;"></div>
             <h3 id="prTitle"></h3>
             <div class="pr-section">
-              <span>Root Cause</span>
+              <span>Root Cause / Analysis</span>
               <p id="prRootCause"></p>
             </div>
             <div class="pr-section">
@@ -92,16 +158,16 @@
       <aside class="trace-pane">
         <div class="panel-label">Autonomous Agent Pipeline</div>
         <div class="pipeline">
-          <div class="p-step" data-phase="reproduce"><span class="p-dot"></span>1. Reproduce Failure</div>
-          <div class="p-step" data-phase="diagnose"><span class="p-dot"></span>2. Diagnose Root Cause</div>
+          <div class="p-step" data-phase="reproduce"><span class="p-dot"></span><span id="step1Label">1. Scan Repo &amp; Context</span></div>
+          <div class="p-step" data-phase="diagnose"><span class="p-dot"></span><span id="step2Label">2. Locate Target File</span></div>
           <div class="p-step" data-phase="patch"><span class="p-dot"></span>3. Generate Minimal Patch</div>
-          <div class="p-step" data-phase="verify"><span class="p-dot"></span>4. Verify with Pytest</div>
+          <div class="p-step" data-phase="verify"><span class="p-dot"></span>4. Verify / Compute Diff</div>
           <div class="p-step" data-phase="pr"><span class="p-dot"></span>5. Pull Request Ready</div>
         </div>
 
-        <div class="panel-label" style="margin-top:16px;">Execution Log &amp; Sandbox Trace</div>
+        <div class="panel-label" style="margin-top:16px;">Execution Log</div>
         <div id="traceLog" class="trace-log">
-          <div class="empty-log">Select a failing CI scenario (or paste your own Python code + tests) and click <strong>Run Autonomous Fix</strong>.</div>
+          <div class="empty-log">Connect any public or private GitHub repo, pick an open issue (or write your own), and click <strong>Solve Issue &amp; Diff</strong>.</div>
         </div>
       </aside>
     </div>
@@ -121,6 +187,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=2"></script>
+  <script src="/static/app.js?v=3"></script>
 </body>
 </html>

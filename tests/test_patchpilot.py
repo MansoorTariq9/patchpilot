@@ -1,4 +1,13 @@
-from app.services import sandbox, scenarios
+from app.services import github_client, sandbox, scenarios
+
+
+def test_parse_github_repo_urls():
+    assert github_client.parse_repo_url("MansoorTariq9/patchpilot") == ("MansoorTariq9", "patchpilot")
+    assert github_client.parse_repo_url("https://github.com/MansoorTariq9/patchpilot/") == ("MansoorTariq9", "patchpilot")
+    assert github_client.parse_repo_url("https://github.com/MansoorTariq9/patchpilot.git") == ("MansoorTariq9", "patchpilot")
+    assert github_client._is_relevant_path("app/main.py") is True
+    assert github_client._is_relevant_path("node_modules/foo/bar.js") is False
+    assert github_client._is_relevant_path("static/logo.png") is False
 
 
 def test_scenarios_reproduce_real_failures_in_sandbox():

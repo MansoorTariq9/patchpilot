@@ -1,6 +1,8 @@
-# PatchPilot — Autonomous Self-Healing CI/CD Agent
+# PatchPilot — Autonomous GitHub Issue-to-PR Agent
 
-An autonomous engineering agent embedded in CI/CD that **reproduces failing `pytest` suites inside an isolated sandbox**, diagnoses the root cause, applies a minimal patch, **re-runs tests and self-heals up to 3× on failure**, and generates a **color-coded unified diff + ready-to-merge Pull Request description**.
+An autonomous AI engineering agent that **connects to any GitHub repository**, reads open issues (or custom bug prompts), **discovers the target file from the repository tree**, generates a minimal surgical patch with a color-coded unified diff, and **opens a real Pull Request on GitHub**.
+
+Also includes an isolated Python test sandbox with self-healing retry loops (up to 3 attempts) for instant 1-click demos.
 
 ## Architecture
 

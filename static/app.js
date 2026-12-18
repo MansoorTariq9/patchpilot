@@ -51,7 +51,7 @@ function resetPipeline() {
 function markStep(phase, status) {
   const el = document.querySelector(`.p-step[data-phase="${phase}"]`);
   if (!el) return;
-  el.className = `p-step ${status === "fail" ? "fail" : "done"}`;
+  el.className = `p-step ${status === "fail" || status === "retry" || status === "warn" ? "fail" : "done"}`;
 }
 
 function renderDiff(unifiedDiff, additions, deletions, filename) {
